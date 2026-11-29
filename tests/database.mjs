@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import {readdir, readFile} from "node:fs/promises";
+const {PGlite} = await import(process.env.C2_PGLITE || "@electric-sql/pglite");
+const db = new PGlite();
+const migrationDir = new URL("../supabase/migrations/", import.meta.url);
+const [migration] = await readdir(migrationDir);
+const query = async (sql, parameters) => (await db.query(sql, parameters)).rows;
+const alice = "11111111-1111-4111-8111-111111111111";
+const belle = "22222222-2222-4222-8222-222222222222";
+const addUser = (id, name, prefix) => query("insert into auth.users values ($1, $2, $3)", [
+    id, prefix.repeat(32) + "@c2-noel.invalid", {c2_username: name}
+]);
+const impersonate = async (role, id = "") => {
+    await db.exec("reset role");
+    await query("select set_config('request.jwt.claim.sub', $1, false)", [id]);
+    await db.exec("set role " + role);
+};
+try {
+    await db.exec(`
+        create role anon;
+        create role authenticated;
+        create schema auth;
+        create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
+        create function auth.uid() returns uuid language sql stable
+        as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+        grant usage on schema auth to anon, authenticated;
+    `);
+    await db.exec(await readFile(new URL(migration, migrationDir), "utf8"));
+    const source = JSON.parse(await readFile(new URL("../docs/schedule.json", import.meta.url)));
+    const schedule = await query("select day, distance_km from challenges order by day");
+    assert.deepEqual(schedule.map(row => row.day), Array.from({length: 24}, (_, i) => i + 1));
+    assert.deepEqual(schedule.map(row => row.distance_km), source);
+    assert.equal(source.reduce((sum, value) => sum + value, 0), 83);
+    await addUser(alice, "Émile", "a");
+    await addUser(belle, "Belle", "b");
+    const duplicate = "33333333-3333-4333-8333-333333333333";
+    await assert.rejects(addUser(duplicate, "émile", "c"), {code: "23505"});
+    assert.deepEqual(await query("select id from auth.users where id=$1", [duplicate]), []);
+    const [aliceProfile] = await query("select id from participants where auth_user_id=$1", [alice]);
+    const [belleProfile] = await query("select id from participants where auth_user_id=$1", [belle]);
+    // Put one challenge either side of the real Toronto date, regardless of when CI runs.
+    await db.exec("update challenges set challenge_date = challenge_date + interval '200 years'");
+    await db.exec("update challenges set challenge_date = public.c2_today() - 1 where day = 1");
+    await db.exec("update challenges set challenge_date = public.c2_today() where day = 2");
+    await impersonate("anon");
+    assert.equal((await query("select * from challenges")).length, 24);
+    assert.equal((await query("select c2_name_available('ÉMILE') as available"))[0].available, false);
+    assert.equal((await query("select * from c2_standings")).length, 2);
+    await assert.rejects(query("select * from completions"), {code: "42501"});
+    await impersonate("authenticated", alice);
+    assert.deepEqual(await query("select id, username from participants"), [{id: aliceProfile.id, username: "Émile"}]);
+    const add = (id, day) => query(
+        "insert into completions(participant_id, challenge_day) values($1,$2) on conflict(participant_id,challenge_day) do nothing",
+        [id, day]
+    );
+    await add(aliceProfile.id, 1);
+    await add(aliceProfile.id, 1);
+    await add(aliceProfile.id, 2);
+    await assert.rejects(add(aliceProfile.id, 3), {code: "42501"});
+    await assert.rejects(add(belleProfile.id, 1), {code: "42501"});
+    await impersonate("authenticated", belle);
+    assert.deepEqual(await query("select * from completions"), []);
+    assert.deepEqual(await query("delete from completions where participant_id=$1 returning id", [aliceProfile.id]), []);
+    await add(belleProfile.id, 1);
+    await impersonate("anon");
+    const [stats] = await query("select sum(completed_days)::int as courses, sum(total_km)::int as km from c2_standings");
+    assert.deepEqual(stats, {courses: 3, km: 10});
+    await impersonate("authenticated", alice);
+    assert.equal((await query("delete from completions where challenge_day=1 returning id")).length, 1);
+    assert.equal((await query("select challenge_day from completions"))[0].challenge_day, 2);
+    console.log("PostgreSQL : calendrier, inscription atomique, fuseau, unicité, RLS et statistiques vérifiés.");
+} finally {
+    await db.close();
+}
