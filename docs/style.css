@@ -20,7 +20,7 @@ main{width:min(1140px,calc(100% - 32px));margin:auto}
 .intro{align-self:center;padding:clamp(24px,4.6vw,62px)}
 .date{margin:0 0 12px;color:var(--red);font-size:.73rem;letter-spacing:.12em;font-weight:850}
 h1,h2{font-family:var(--serif);line-height:.99;margin:0}
-h1{font-size:clamp(3.2rem,6.8vw,6.6rem);letter-spacing:-.075em}
+h1{font-size:clamp(2.85rem,5.8vw,5.65rem);letter-spacing:-.075em}
 h1 span{color:var(--red)}
 h2{font-size:clamp(1.65rem,3vw,2.45rem);letter-spacing:-.045em}
 .subtitle{margin:15px 0 9px;color:var(--red);font:italic 700 clamp(1.18rem,2.2vw,1.9rem) var(--serif)}
