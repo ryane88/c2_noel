@@ -173,8 +173,8 @@ function showJoin() {
         event.preventDefault();
         const username = form.elements.username.value.trim().normalize("NFC");
         if (!validName(username)) return setText(".feedback", "Choisis de 2 à 24 caractères. Utilise des lettres, des chiffres, des espaces ou des signes simples.");
-        const code = form.elements.code.value.normalize("NFC");
-        if (code && !validCode(code)) return setText(".feedback", "Choisis un code de 6 à 64 lettres, ou laisse le champ vide.");
+        const code = form.elements.code.value.trim().normalize("NFC");
+        if (code && !validCode(code)) return setText(".feedback", "Choisis un code de 6 à 64 caractères, ou laisse le champ vide.");
         operation(form.querySelector("button"), async () => {
             await backend.register(username, code);
             await updateProfile();
@@ -193,7 +193,7 @@ function showRestore() {
         const username = form.elements.username.value.trim().normalize("NFC");
         const code = form.elements.code.value.trim().normalize("NFC");
         if (username ? !validName(username) || !validCode(code) : !legacyCode(code)) {
-            return setText(".feedback", "Entre ton nom et ton code d’au moins 6 lettres, ou seulement ton ancien code de 64 caractères.");
+            return setText(".feedback", "Entre ton nom et ton code d’au moins 6 caractères, ou seulement ton ancien code de 64 caractères.");
         }
         operation(form.querySelector("button"), async () => {
             await backend.restore(username, code);

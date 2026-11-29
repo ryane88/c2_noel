@@ -5,7 +5,7 @@ const legacyCredentials = code => ({email: code.slice(0, 32) + "@c2-noel.invalid
 export const validName = name => /^[\p{L}\p{N}][\p{L}\p{N} _.'’-]{1,23}$/u.test(name);
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), n => n.toString(16).padStart(2, "0")).join("");
 
-export const validCode = code => /^\p{L}{6,64}$/u.test(code);
+export const validCode = code => /^[^\s\p{C}]{6,64}$/u.test(code);
 export const legacyCode = code => /^[a-f0-9]{64}$/i.test(code);
 const nameKey = username => username.toLowerCase().normalize("NFC");
 

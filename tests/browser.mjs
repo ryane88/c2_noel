@@ -45,10 +45,10 @@ try {
         await waitText(".distance", "3 km");
         await button("Course terminée !").click();
         await page.locator('input[name="username"]').fill("Émile");
-        const code = "Courons";
+        const code = "123456";
         await page.locator('input[name="code"]').fill("abc");
         await button("C’est parti !").click();
-        await waitText(".feedback", "6 à 64 lettres");
+        await waitText(".feedback", "6 à 64 caractères");
         await page.locator('input[name="code"]').fill(code);
         await button("C’est parti !").click();
         await button("Course terminée !").click();
@@ -74,7 +74,7 @@ try {
         await waitText(".feedback", "Nom déjà utilisé");
         await button("J’ai déjà un code d’accès").click();
         await page.locator('input[name="username"]').fill("émile");
-        await page.locator('input[name="code"]').fill("courons");
+        await page.locator('input[name="code"]').fill("123457");
         await button("Récupérer mon accès").click();
         await waitText(".feedback", "invalide");
         await page.locator('input[name="code"]').fill(code);
