@@ -17,7 +17,7 @@ const deviceDate = () => {
 };
 const completed = day => profile?.days.includes(day) ?? false;
 const kilometres = n => kilos.format(n) + " km";
-const artwork = name => "art/" + name + ".jpg";
+const artwork = name => "art/" + name + ".jpg?v=lumieres";
 const setText = (selector, text) => { $(selector).textContent = text; };
 
 function element(tag, text, className) {
