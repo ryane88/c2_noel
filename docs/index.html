@@ -57,12 +57,16 @@
   <template id="join-dialog">
     <h2 id="modal-title">Bienvenue au défi C2&nbsp;!</h2>
     <form><label>Choisis ton nom de participant.<input name="username" placeholder="Nom de participant" required minlength="2" maxlength="24" autocomplete="nickname"></label>
+      <label>Code d’accès privé (facultatif)<input name="code" type="password" maxlength="64" autocomplete="new-password" aria-describedby="code-help"></label>
+      <p id="code-help" class="field-help">Choisis au moins 6 lettres pour retrouver ton défi sur un autre appareil. Tu peux laisser le champ vide si tu gardes le même navigateur.</p>
       <p class="feedback" role="status"></p><button class="primary">C’est parti&nbsp;!</button>
     </form><button type="button" class="text-button restore">J’ai déjà un code d’accès</button>
   </template>
   <template id="restore-dialog">
     <h2 id="modal-title">Retrouve ton défi</h2>
-    <form><label>Code d’accès privé<input name="code" required autocapitalize="none" spellcheck="false" autocomplete="off"></label>
+    <form><label>Nom de participant<input name="username" maxlength="24" autocomplete="username" aria-describedby="legacy-help"></label>
+      <p id="legacy-help" class="field-help">Tu as un ancien code de 64 caractères? Laisse le nom vide.</p>
+      <label>Code d’accès privé<input name="code" type="password" maxlength="64" required autocapitalize="none" spellcheck="false" autocomplete="current-password"></label>
       <p class="feedback" role="status"></p><button class="primary">Récupérer mon accès</button>
     </form><button type="button" class="text-button join">Créer un compte</button>
   </template>

@@ -78,3 +78,5 @@ input{min-height:44px;border:1px solid #8e7861;border-radius:5px;padding:6px 8px
 @media(max-width:420px){nav a:first-child{display:none}main{width:calc(100% - 22px)}.mini{grid-template-columns:repeat(8,1fr)}.door .number{min-width:22px;height:22px}.totals p{font-size:.74rem}.calendar-head{gap:8px}.legend{gap:5px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 th[scope="row"]{overflow-wrap:anywhere}
+dialog form label + label{margin-top:12px}
+.field-help{font-size:.85rem;margin:6px 0 12px}

@@ -1,9 +1,24 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config.js";
 
 const stateKey = "c2-noel-demo-v1";
-const credentials = code => ({email: code.slice(0, 32) + "@c2-noel.invalid", password: code.slice(32)});
+const legacyCredentials = code => ({email: code.slice(0, 32) + "@c2-noel.invalid", password: code.slice(32)});
 export const validName = name => /^[\p{L}\p{N}][\p{L}\p{N} _.'’-]{1,23}$/u.test(name);
-export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), n => n.toString(16).padStart(2, "0")).join("");
+const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), n => n.toString(16).padStart(2, "0")).join("");
+
+export const validCode = code => /^\p{L}{6,64}$/u.test(code);
+export const legacyCode = code => /^[a-f0-9]{64}$/i.test(code);
+const nameKey = username => username.toLowerCase().normalize("NFC");
+
+async function digestHex(value) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function namedCredentials(username, code) {
+    const id = (await digestHex("c2-noel-access-v1:" + nameKey(username))).slice(0, 32);
+    const password = await digestHex("c2-noel-password-v1:" + id + ":" + code);
+    return {email: id + "@c2-noel.invalid", password};
+}
 
 function demoBackend(schedule) {
     const read = () => JSON.parse(localStorage.getItem(stateKey) || '{"accounts":[],"active":null}');
@@ -24,14 +39,18 @@ function demoBackend(schedule) {
             if (state.accounts.some(account => account.username.toLowerCase() === username.toLowerCase())) {
                 throw new Error("Nom déjà utilisé. Choisis un autre nom.");
             }
-            state.accounts.push({username, code, days: []});
-            state.active = code;
+            const account = {username, code: randomCode(), recovery: code || null, days: []};
+            state.accounts.push(account);
+            state.active = account.code;
             write(state);
         },
-        async restore(code) {
+        async restore(username, code) {
             const state = read();
-            if (!state.accounts.some(account => account.code === code)) throw new Error("Code d’accès invalide.");
-            state.active = code;
+            const match = state.accounts.find(account => username
+                ? nameKey(account.username) === nameKey(username) && account.recovery === code
+                : !Object.hasOwn(account, "recovery") && account.code === code.toLowerCase());
+            if (!match) throw new Error("Nom ou code d’accès invalide.");
+            state.active = match.code;
             write(state);
         },
         async toggle(day, completed) {
@@ -93,15 +112,16 @@ export async function makeBackend(demo, schedule) {
         async register(username, code) {
             const available = result(await client.rpc("c2_name_available", {candidate: username}), "Impossible de vérifier le nom.");
             if (!available) throw new Error("Nom déjà utilisé. Choisis un autre nom.");
-            const {error, data} = await client.auth.signUp({...credentials(code), options: {data: {c2_username: username}}});
+            const {error, data} = await client.auth.signUp({...await namedCredentials(username, code || randomCode()), options: {data: {c2_username: username}}});
             if (error || !data.session) {
                 const stillAvailable = await client.rpc("c2_name_available", {candidate: username});
                 if (stillAvailable.data === false) throw new Error("Nom déjà utilisé. Choisis un autre nom.");
                 throw new Error("L’inscription n’a pas abouti. Réessaie dans quelques instants.");
             }
         },
-        async restore(code) {
-            result(await client.auth.signInWithPassword(credentials(code)), "Impossible de récupérer l’accès. Vérifie ton code et réessaie.");
+        async restore(username, code) {
+            const credentials = username ? await namedCredentials(username, code) : legacyCredentials(code.toLowerCase());
+            result(await client.auth.signInWithPassword(credentials), "Impossible de récupérer l’accès. Vérifie ton nom et ton code.");
         },
         async toggle(day, completed, profile) {
             const query = client.from("completions");

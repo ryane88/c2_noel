@@ -1,4 +1,4 @@
-import {makeBackend, newCode, validName} from "./data.js";
+import {makeBackend, legacyCode, validCode, validName} from "./data.js";
 
 const order = [17, 4, 22, 8, 1, 13, 6, 24, 11, 19, 3, 15, 21, 9, 2, 16, 23, 5, 12, 20, 7, 14, 10, 18];
 const tz = "America/Toronto";
@@ -173,11 +173,13 @@ function showJoin() {
         event.preventDefault();
         const username = form.elements.username.value.trim().normalize("NFC");
         if (!validName(username)) return setText(".feedback", "Choisis de 2 à 24 caractères. Utilise des lettres, des chiffres, des espaces ou des signes simples.");
+        const code = form.elements.code.value.normalize("NFC");
+        if (code && !validCode(code)) return setText(".feedback", "Choisis un code de 6 à 64 lettres, ou laisse le champ vide.");
         operation(form.querySelector("button"), async () => {
-            const code = newCode();
             await backend.register(username, code);
-            showCode(code);
             await updateProfile();
+            if (selected) showDay();
+            else dialog.close();
         });
     });
     show(view);
@@ -188,10 +190,13 @@ function showRestore() {
     view.querySelector(".join").addEventListener("click", showJoin);
     form.addEventListener("submit", event => {
         event.preventDefault();
-        const code = form.elements.code.value.replace(/\s/g, "").toLowerCase();
-        if (!/^[a-f0-9]{64}$/.test(code)) return setText(".feedback", "Entre le code d’accès de 64 caractères.");
+        const username = form.elements.username.value.trim().normalize("NFC");
+        const code = form.elements.code.value.trim().normalize("NFC");
+        if (username ? !validName(username) || !validCode(code) : !legacyCode(code)) {
+            return setText(".feedback", "Entre ton nom et ton code d’au moins 6 lettres, ou seulement ton ancien code de 64 caractères.");
+        }
         operation(form.querySelector("button"), async () => {
-            await backend.restore(code);
+            await backend.restore(username, code);
             await updateProfile();
             if (selected) showDay();
             else dialog.close();
@@ -205,34 +210,6 @@ function accountTitle(text) {
     const view = document.createDocumentFragment();
     view.append(title);
     return view;
-}
-function showCode(code) {
-    const view = accountTitle("Ton code d’accès privé");
-    const copy = element("button", "Copier le code", "primary");
-    const next = element("button", "Continuer", "text-button");
-    const feedback = element("p", "", "feedback");
-    feedback.role = "status";
-    copy.addEventListener("click", async () => {
-        try {
-            await navigator.clipboard.writeText(code);
-            feedback.textContent = "Code copié.";
-        } catch {
-            feedback.textContent = "Sélectionne le code et copie-le.";
-        }
-    });
-    next.addEventListener("click", async () => {
-        if (!profile) {
-            operation(next, async () => {
-                await updateProfile();
-                if (selected) showDay();
-                else dialog.close();
-            });
-        } else if (selected) showDay();
-        else dialog.close();
-    });
-    view.append(element("p", "Enregistre ce code dans un endroit sûr. Il permet de retrouver ton défi sur un autre appareil. Garde-le pour toi."),
-        element("code", code, "code"), feedback, copy, next);
-    show(view);
 }
 function showAccount() {
     selected = null;
@@ -251,7 +228,9 @@ function showAccount() {
         await updateProfile();
         dialog.close();
     }));
-    view.append(element("p", "Session de " + profile.username + "."), feedback, signOut);
+    view.append(element("p", "Session de " + profile.username + "."),
+        element("p", "Si tu fermes ta session sans code d’accès, tu pourrais perdre l’accès à tes courses."),
+        feedback, signOut);
     show(view);
 }
 async function updateProfile() {
