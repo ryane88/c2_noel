@@ -1,4 +1,5 @@
-import {makeBackend, legacyCode, validCode, validName} from "./data.js";
+import {makeBackend, legacyCode, validCode, validName, challengeTypes, countTypes} from "./data.js?v=trois-defis";
+import {conceptDays, conceptSource, elfDays, exerciseHelp} from "./workouts.js";
 
 const order = [17, 4, 22, 8, 1, 13, 6, 24, 11, 19, 3, 15, 21, 9, 2, 16, 23, 5, 12, 20, 7, 14, 10, 18];
 const tz = "America/Toronto";
@@ -9,13 +10,15 @@ const demo = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
     new URLSearchParams(location.search).get("demo") === "1";
 const dialog = $("#modal");
 const content = $("#modal-content");
-let schedule, backend, profile, selected, date, returnFocus, busy = false;
+let schedule, backend, profile, selected, choice, date, returnFocus, busy = false;
 
 const deviceDate = () => {
     const parts = Object.fromEntries(dateFormat.formatToParts().map(({type,value}) => [type,value]));
     return [parts.year, parts.month, parts.day].join("-");
 };
-const completed = day => profile?.days.includes(day) ?? false;
+const labels = {run: "🏃 La course du jour", concept2: "🚣 Le défi Concept2", lutin: "🎁 Le défi du lutin"};
+const badgeNames = {run: "Le renne du C2", concept2: "Le rameur du Père Noël", lutin: "L’elfe du C2"};
+const completed = day => profile?.completions[day];
 const kilometres = n => kilos.format(n) + " km";
 const artwork = name => "art/" + name + ".jpg?v=lumieres";
 const setText = (selector, text) => { $(selector).textContent = text; };
@@ -49,6 +52,7 @@ function render() {
             door.querySelector(".state").ariaHidden = "true";
             door.addEventListener("click", () => {
                 selected = schedule[day - 1];
+                choice = completed(day);
                 if (selected.challenge_date <= date) showDay();
             });
             doors.append(door);
@@ -58,7 +62,7 @@ function render() {
     for (const door of doors.children) {
         const day = Number(door.dataset.day);
         const challenge = schedule[day - 1];
-        const done = completed(day);
+        const done = Boolean(completed(day));
         door.disabled = challenge.challenge_date > date;
         door.classList.toggle("done", done);
         door.setAttribute("aria-label", dateLabel(day) + (door.disabled ? " · À venir" : done ? " · Terminée" : " · À ouvrir"));
@@ -67,15 +71,25 @@ function render() {
         if (img.getAttribute("src") !== src) img.src = src;
         door.querySelector(".state").textContent = door.disabled ? "◷" : done ? "✓" : "○";
     }
-    const count = schedule.filter(item => completed(item.day)).length;
-    const total = schedule.reduce((sum, item) => sum + item.distance_km, 0);
-    const distance = schedule.reduce((sum, item) => sum + (completed(item.day) ? item.distance_km : 0), 0);
+    const entries = Object.values(profile?.completions ?? {});
+    const count = entries.length;
+    const counts = countTypes(entries);
+    const distance = schedule.reduce((sum, item) => sum + (completed(item.day) === "run" ? item.distance_km : 0), 0);
     setText("#personal-days", count + "/" + schedule.length);
-    setText("#personal-km", kilos.format(distance) + "/" + kilometres(total));
+    setText("#personal-km", kilometres(distance));
+    for (const type of challengeTypes) setText("#personal-" + type, counts[type]);
     Object.assign($("#personal-bar"), {max: schedule.length, value: count});
-    $("#medal").hidden = count !== schedule.length;
+    const medals = $("#medal");
+    medals.replaceChildren();
+    if (count === schedule.length) {
+        medals.append(element("li", "🏅 L’athlète du pôle Nord"));
+        for (const type of challengeTypes) {
+            if (counts[type] === schedule.length) medals.append(element("li", "🏅 " + badgeNames[type]));
+        }
+    }
+    medals.hidden = !medals.childElementCount;
     Array.from(personal.children).forEach((cell, index) => {
-        const done = completed(index + 1);
+        const done = Boolean(completed(index + 1));
         cell.classList.toggle("done", done);
         cell.textContent = (index + 1) + (done ? " ✓" : "");
     });
@@ -90,20 +104,18 @@ async function refreshStandings() {
         const rows = await backend.standings();
         setText("#group-people", kilos.format(rows.length));
         setText("#group-days", kilos.format(rows.reduce((sum, row) => sum + Number(row.completed_days), 0)));
-        setText("#group-km", kilometres(rows.reduce((sum, row) => sum + Number(row.total_km), 0)));
+        for (const type of challengeTypes) {
+            setText("#group-" + type, kilos.format(rows.reduce((sum, row) => sum + Number(row[type + "_count"]), 0)));
+        }
         const tbody = $("#standings tbody");
         tbody.replaceChildren();
-        for (const {username, completed_days, total_km} of rows) {
+        for (const athlete of rows) {
             const row = element("tr");
-            const progress = element("progress");
-            progress.max = schedule.length;
-            progress.value = completed_days;
-            progress.setAttribute("aria-label", username + " · " + completed_days + " sur " + schedule.length);
-            const name = element("th", username);
+            const name = element("th", athlete.username);
             name.scope = "row";
-            const bar = element("td");
-            bar.append(progress);
-            row.append(name, element("td", completed_days), element("td", kilometres(total_km)), bar);
+            row.append(name);
+            for (const type of challengeTypes) row.append(element("td", athlete[type + "_count"]));
+            row.append(element("td", athlete.completed_days + "/" + schedule.length));
             tbody.append(row);
         }
         $("#standings").hidden = !rows.length;
@@ -137,31 +149,102 @@ function operation(control, action) {
         $("#close").disabled = false;
     });
 }
+function challengeCard(type, options) {
+    const card = element("div", undefined, "challenge-card");
+    const label = element("label");
+    const input = element("input");
+    input.type = "radio";
+    input.name = "challenge-type";
+    input.value = type;
+    input.checked = choice === type;
+    input.addEventListener("change", () => options.onSelect(type));
+    label.append(input, element("span", labels[type]));
+    card.append(label, ...options.body);
+    return card;
+}
+
+function sourceLink(label, url) {
+    const link = element("a", label);
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    return link;
+}
+
+function conceptBody(day) {
+    const {instruction, links, sourceDay} = conceptDays[day - 1];
+    const actions = element("p");
+    for (const {label, url} of links) {
+        if (actions.childElementCount) actions.append(" · ");
+        actions.append(sourceLink(label === "ErgData" ? label : "ErgData · " + label, url));
+    }
+    if (actions.childElementCount) actions.append(" · ");
+    actions.append(sourceLink("Calendrier Concept2 · jour " + sourceDay, conceptSource));
+    return [element("p", instruction), actions];
+}
+
+function elfBody(day) {
+    const [name, instruction] = elfDays[day - 1];
+    const guide = element("details");
+    guide.append(element("summary", "Mouvements et consignes"));
+    const list = element("dl");
+    for (const [term, explanation] of Object.entries(exerciseHelp)) {
+        if (instruction.includes(term)) list.append(element("dt", term), element("dd", explanation));
+    }
+    if (list.childElementCount) guide.append(list);
+    guide.append(element("p", "Une version adaptée compte aussi. Les durées de maintien sont cumulatives. Pour les mouvements alternés, compte les répétitions au total, sauf indication contraire."));
+    return [
+        element("strong", name), element("p", instruction), guide,
+        element("p", "Adapte le défi à ton niveau. Prends des pauses au besoin et privilégie la qualité des mouvements.", "exercise-note")
+    ];
+}
+
 function showDay(message = "") {
     const {day, distance_km, reward_illustration, message: rewardMessage} = selected;
     const view = template("day-dialog");
-    view.querySelector("h2").textContent = dateLabel(day);
-    view.querySelector(".distance").textContent = kilometres(distance_km);
-    view.querySelector(".feedback").textContent = message;
+    const options = view.querySelector(".challenge-options");
+    const actions = view.querySelector(".challenge-actions");
     const action = view.querySelector(".action");
-    const done = completed(day);
-    action.textContent = done ? "Annuler cette course" : "Course terminée !";
-    if (done) {
+    const existing = completed(day);
+    view.querySelector("h2").textContent = dateLabel(day);
+    view.querySelector(".feedback").textContent = message;
+    const onSelect = type => {
+        choice = type;
+        action.disabled = choice === existing;
+    };
+    for (const [type, body] of [
+        ["run", [element("p", kilometres(distance_km))]],
+        ["concept2", conceptBody(day)],
+        ["lutin", elfBody(day)]
+    ]) options.append(challengeCard(type, {body, onSelect}));
+    action.disabled = !choice || choice === existing;
+    if (existing) {
         const reward = element("img", undefined, "reward");
         reward.src = artwork(reward_illustration);
         reward.alt = "";
-        view.querySelector(".daily-label").before(reward);
+        options.before(reward, element("p", "Défi choisi : " + labels[existing]));
+        action.textContent = "Corriger mon choix";
+        const undo = element("button", "Annuler ce défi", "text-button");
+        undo.type = "button";
+        undo.addEventListener("click", () => operation(undo, () => save(null, "Le défi a été retiré.")));
+        actions.append(undo);
+    }
+    async function save(type, success) {
+        const saved = await backend.saveCompletion(day, type, profile);
+        if (saved) profile.completions[day] = saved;
+        else delete profile.completions[day];
+        choice = saved;
+        render();
+        showDay(saved && saved !== type ? "Un défi était déjà enregistré pour cette journée." : success);
+        await refreshStandings();
     }
     action.addEventListener("click", () => {
+        if (!choice || choice === existing) return;
         if (!backend) return setText(".feedback", "Les inscriptions seront disponibles au lancement.");
         if (!profile) return showJoin();
-        operation(action, async () => {
-            await backend.toggle(day, done, profile);
-            profile.days = done ? profile.days.filter(value => value !== day) : [...new Set([...profile.days, day])];
-            render();
-            showDay(done ? "La course a été retirée." : rewardMessage);
-            await refreshStandings();
-        });
+        const success = existing ? "Ton choix a été corrigé." :
+            rewardMessage.replace("Une course", "Un défi");
+        operation(action, () => save(choice, success));
     });
     show(view);
 }
@@ -229,7 +312,7 @@ function showAccount() {
         dialog.close();
     }));
     view.append(element("p", "Session de " + profile.username + "."),
-        element("p", "Si tu fermes ta session sans code d’accès, tu pourrais perdre l’accès à tes courses."),
+        element("p", "Si tu fermes ta session sans code d’accès, tu pourrais perdre l’accès à tes défis."),
         feedback, signOut);
     show(view);
 }
@@ -254,7 +337,7 @@ async function init() {
         return {day, distance_km, challenge_date: "2026-12-" + String(day).padStart(2, "0"),
             illustration: "porte-" + day, reward_illustration: "porte-24", message: "Bravo ! Une course de plus vers Noël !"};
     });
-    backend = await makeBackend(demo, schedule);
+    backend = await makeBackend(demo);
     if (demo) {
         $("#demo").hidden = false;
         $("#demo-date").addEventListener("change", () => { if ($("#demo-date").value) syncClock(); });

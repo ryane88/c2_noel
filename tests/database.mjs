@@ -3,7 +3,7 @@ import {readdir, readFile} from "node:fs/promises";
 const {PGlite} = await import(process.env.C2_PGLITE || "@electric-sql/pglite");
 const db = new PGlite();
 const migrationDir = new URL("../supabase/migrations/", import.meta.url);
-const [migration] = await readdir(migrationDir);
+const [migration, upgrade] = (await readdir(migrationDir)).sort();
 const query = async (sql, parameters) => (await db.query(sql, parameters)).rows;
 const alice = "11111111-1111-4111-8111-111111111111";
 const belle = "22222222-2222-4222-8222-222222222222";
@@ -58,13 +58,33 @@ try {
     await add(aliceProfile.id, 2);
     await assert.rejects(add(aliceProfile.id, 3), {code: "42501"});
     await assert.rejects(add(belleProfile.id, 1), {code: "42501"});
+    const original = await query("select * from completions order by challenge_day");
+    await db.exec("reset role");
+    await db.exec(await readFile(new URL(upgrade, migrationDir), "utf8"));
+    await impersonate("authenticated", alice);
+    assert.deepEqual(await query("select * from completions order by challenge_day"),
+        original.map(row => ({...row, challenge_type: "run"})));
+    const correct = (id, day, type) => query(
+        "update completions set challenge_type=$3 where participant_id=$1 and challenge_day=$2 returning *",
+        [id, day, type]
+    );
+    const [changed] = await correct(aliceProfile.id, 1, "concept2");
+    assert.deepEqual(changed, {...original[0], challenge_type: "concept2"});
+    await assert.rejects(correct(aliceProfile.id, 1, "unknown"), {code: "23514"});
+    await assert.rejects(query("update completions set challenge_day=2 where challenge_day=1"), {code: "42501"});
+    await db.exec("reset role");
+    await db.exec("update challenges set challenge_date = public.c2_today() + 1 where day = 2");
+    await impersonate("authenticated", alice);
+    assert.deepEqual(await correct(aliceProfile.id, 2, "lutin"), []);
     await impersonate("authenticated", belle);
     assert.deepEqual(await query("select * from completions"), []);
+    assert.deepEqual(await correct(aliceProfile.id, 1, "lutin"), []);
     assert.deepEqual(await query("delete from completions where participant_id=$1 returning id", [aliceProfile.id]), []);
-    await add(belleProfile.id, 1);
+    await query("insert into completions(participant_id,challenge_day,challenge_type) values ($1,1,'lutin')", [belleProfile.id]);
+    await assert.rejects(query("insert into completions(participant_id,challenge_day,challenge_type) values ($1,1,'run')", [belleProfile.id]), {code:"23505"});
     await impersonate("anon");
-    const [stats] = await query("select sum(completed_days)::int as courses, sum(total_km)::int as km from c2_standings");
-    assert.deepEqual(stats, {courses: 3, km: 10});
+    const [stats] = await query("select sum(completed_days)::int as days, sum(total_km)::int as km, sum(run_count)::int as runs, sum(concept2_count)::int as erg, sum(lutin_count)::int as lutin from c2_standings");
+    assert.deepEqual(stats, {days: 3, km: 4, runs: 1, erg: 1, lutin: 1});
     await impersonate("authenticated", alice);
     assert.equal((await query("delete from completions where challenge_day=1 returning id")).length, 1);
     assert.equal((await query("select challenge_day from completions"))[0].challenge_day, 2);
