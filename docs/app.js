@@ -1,4 +1,4 @@
-import {makeBackend, legacyCode, validCode, validName, challengeTypes, countTypes} from "./data.js?v=trois-defis";
+import {makeBackend, legacyCode, validCode, validName, challengeTypes, countTypes} from "./data.js?v=defis-multiples";
 import {conceptDays, conceptSource, elfDays, exerciseHelp} from "./workouts.js";
 
 const order = [17, 4, 22, 8, 1, 13, 6, 24, 11, 19, 3, 15, 21, 9, 2, 16, 23, 5, 12, 20, 7, 14, 10, 18];
@@ -18,7 +18,8 @@ const deviceDate = () => {
 };
 const labels = {run: "🏃 La course du jour", concept2: "🚣 Le défi Concept2", lutin: "🎁 Le défi du lutin"};
 const badgeNames = {run: "Le renne du C2", concept2: "Le rameur du Père Noël", lutin: "L’elfe du C2"};
-const completed = day => profile?.completions[day];
+const completed = day => profile?.completions[day] ?? [];
+const sameTypes = (a, b) => a.length === b.length && a.every(type => b.includes(type));
 const kilometres = n => kilos.format(n) + " km";
 const artwork = name => "art/" + name + ".jpg?v=lumieres";
 const setText = (selector, text) => { $(selector).textContent = text; };
@@ -52,7 +53,7 @@ function render() {
             door.querySelector(".state").ariaHidden = "true";
             door.addEventListener("click", () => {
                 selected = schedule[day - 1];
-                choice = completed(day);
+                choice = new Set(completed(day));
                 if (selected.challenge_date <= date) showDay();
             });
             doors.append(door);
@@ -62,7 +63,7 @@ function render() {
     for (const door of doors.children) {
         const day = Number(door.dataset.day);
         const challenge = schedule[day - 1];
-        const done = Boolean(completed(day));
+        const done = completed(day).length > 0;
         door.disabled = challenge.challenge_date > date;
         door.classList.toggle("done", done);
         door.setAttribute("aria-label", dateLabel(day) + (door.disabled ? " · À venir" : done ? " · Terminée" : " · À ouvrir"));
@@ -73,8 +74,8 @@ function render() {
     }
     const entries = Object.values(profile?.completions ?? {});
     const count = entries.length;
-    const counts = countTypes(entries);
-    const distance = schedule.reduce((sum, item) => sum + (completed(item.day) === "run" ? item.distance_km : 0), 0);
+    const counts = countTypes(entries.flat());
+    const distance = schedule.reduce((sum, item) => sum + (completed(item.day).includes("run") ? item.distance_km : 0), 0);
     setText("#personal-days", count + "/" + schedule.length);
     setText("#personal-km", kilometres(distance));
     for (const type of challengeTypes) setText("#personal-" + type, counts[type]);
@@ -89,7 +90,7 @@ function render() {
     }
     medals.hidden = !medals.childElementCount;
     Array.from(personal.children).forEach((cell, index) => {
-        const done = Boolean(completed(index + 1));
+        const done = completed(index + 1).length > 0;
         cell.classList.toggle("done", done);
         cell.textContent = (index + 1) + (done ? " ✓" : "");
     });
@@ -153,11 +154,11 @@ function challengeCard(type, options) {
     const card = element("div", undefined, "challenge-card");
     const label = element("label");
     const input = element("input");
-    input.type = "radio";
+    input.type = "checkbox";
     input.name = "challenge-type";
     input.value = type;
-    input.checked = choice === type;
-    input.addEventListener("change", () => options.onSelect(type));
+    input.checked = choice.has(type);
+    input.addEventListener("change", () => options.onSelect(type, input.checked));
     label.append(input, element("span", labels[type]));
     card.append(label, ...options.body);
     return card;
@@ -208,43 +209,46 @@ function showDay(message = "") {
     const existing = completed(day);
     view.querySelector("h2").textContent = dateLabel(day);
     view.querySelector(".feedback").textContent = message;
-    const onSelect = type => {
-        choice = type;
-        action.disabled = choice === existing;
+    const selectedTypes = () => challengeTypes.filter(type => choice.has(type));
+    const changed = () => !sameTypes(selectedTypes(), existing);
+    const onSelect = (type, checked) => {
+        if (checked) choice.add(type);
+        else choice.delete(type);
+        action.disabled = !changed();
     };
     for (const [type, body] of [
         ["run", [element("p", kilometres(distance_km))]],
         ["concept2", conceptBody(day)],
         ["lutin", elfBody(day)]
     ]) options.append(challengeCard(type, {body, onSelect}));
-    action.disabled = !choice || choice === existing;
-    if (existing) {
+    action.disabled = !changed();
+    if (existing.length) {
         const reward = element("img", undefined, "reward");
         reward.src = artwork(reward_illustration);
         reward.alt = "";
-        options.before(reward, element("p", "Défi choisi : " + labels[existing]));
-        action.textContent = "Corriger mon choix";
-        const undo = element("button", "Annuler ce défi", "text-button");
+        options.before(reward, element("p", "Défis enregistrés : " + existing.map(type => labels[type]).join(" · ")));
+        action.textContent = "Mettre à jour mes défis";
+        const undo = element("button", "Annuler les défis du jour", "text-button");
         undo.type = "button";
-        undo.addEventListener("click", () => operation(undo, () => save(null, "Le défi a été retiré.")));
+        undo.addEventListener("click", () => operation(undo, () => save([], "Les défis du jour ont été retirés.")));
         actions.append(undo);
     }
-    async function save(type, success) {
-        const saved = await backend.saveCompletion(day, type, profile);
-        if (saved) profile.completions[day] = saved;
+    async function save(types, success) {
+        const saved = await backend.saveCompletion(day, types, profile);
+        if (saved.length) profile.completions[day] = saved;
         else delete profile.completions[day];
-        choice = saved;
+        choice = new Set(saved);
         render();
-        showDay(saved && saved !== type ? "Un défi était déjà enregistré pour cette journée." : success);
+        showDay(sameTypes(saved, types) ? success : "Tes défis ont changé sur un autre appareil. Vérifie la sélection et réessaie.");
         await refreshStandings();
     }
     action.addEventListener("click", () => {
-        if (!choice || choice === existing) return;
+        if (!changed()) return;
         if (!backend) return setText(".feedback", "Les inscriptions seront disponibles au lancement.");
         if (!profile) return showJoin();
-        const success = existing ? "Ton choix a été corrigé." :
+        const success = existing.length ? "Tes défis ont été mis à jour." :
             rewardMessage.replace("Une course", "Un défi");
-        operation(action, () => save(choice, success));
+        operation(action, () => save(selectedTypes(), success));
     });
     show(view);
 }

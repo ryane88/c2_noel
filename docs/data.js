@@ -28,7 +28,8 @@ export function countTypes(entries) {
 }
 
 function demoCompletions(account) {
-    return account.completions ?? Object.fromEntries((account.days ?? []).map(day => [day, "run"]));
+    const entries = account.completions ?? Object.fromEntries((account.days ?? []).map(day => [day, "run"]));
+    return Object.fromEntries(Object.entries(entries).map(([day, types]) => [day, [types].flat()]));
 }
 
 function demoBackend() {
@@ -42,9 +43,10 @@ function demoBackend() {
         },
         async standings() {
             return read().accounts.map(account => {
-                const entries = Object.values(demoCompletions(account));
+                const days = Object.values(demoCompletions(account));
+                const entries = days.flat();
                 const {run, concept2, lutin} = countTypes(entries);
-                return {username: account.username, completed_days: entries.length,
+                return {username: account.username, completed_days: days.length,
                     run_count: run, concept2_count: concept2, lutin_count: lutin};
             }).sort((a, b) => a.username.localeCompare(b.username, "fr-CA"));
         },
@@ -67,15 +69,15 @@ function demoBackend() {
             state.active = match.code;
             write(state);
         },
-        async saveCompletion(day, type) {
+        async saveCompletion(day, types) {
             const state = read();
             const profile = state.accounts.find(account => account.code === state.active);
             if (!profile) throw new Error("Récupère ton accès pour continuer.");
             profile.completions = demoCompletions(profile);
-            if (type) profile.completions[day] = type;
+            if (types.length) profile.completions[day] = types;
             else delete profile.completions[day];
             write(state);
-            return type;
+            return types;
         },
         async signOut() { const state = read(); state.active = null; write(state); }
     };
@@ -111,8 +113,8 @@ export async function makeBackend(demo) {
             if (!session) return null;
             const profile = result(await client.from("participants").select("id,username").maybeSingle(), "Impossible de charger ton profil.");
             if (!profile) return null;
-            const completions = result(await client.from("completions").select("challenge_day,challenge_type"), "Impossible de charger tes défis.");
-            return {...profile, completions: Object.fromEntries(completions.map(row => [row.challenge_day, row.challenge_type]))};
+            const completions = result(await client.from("completions").select("challenge_day,challenge_type,challenge_types"), "Impossible de charger tes défis.");
+            return {...profile, completions: Object.fromEntries(completions.map(row => [row.challenge_day, row.challenge_types ?? [row.challenge_type]]))};
         },
         async standings() {
             const rows = [];
@@ -138,25 +140,10 @@ export async function makeBackend(demo) {
             const credentials = username ? await namedCredentials(username, code) : legacyCredentials(code.toLowerCase());
             result(await client.auth.signInWithPassword(credentials), "Impossible de récupérer l’accès. Vérifie ton nom et ton code.");
         },
-        async saveCompletion(day, type, profile) {
-            const query = client.from("completions");
-            const byDay = request => request.eq("participant_id", profile.id).eq("challenge_day", day);
-            const message = "Le défi n’a pas été mis à jour. Vérifie la date ou réessaie.";
-            if (!type) {
-                result(await byDay(query.delete()), message);
-                return null;
-            }
-            if (profile.completions[day]) {
-                const row = result(await byDay(query.update({challenge_type: type}))
-                    .select("challenge_type").single(), message);
-                return row.challenge_type;
-            }
-            result(await query.upsert({participant_id: profile.id, challenge_day: day, challenge_type: type}, {
-                onConflict: "participant_id,challenge_day", ignoreDuplicates: true
-            }), message);
-            // If another device registered the day first, show the type that actually won.
-            const row = result(await byDay(client.from("completions").select("challenge_type")).single(), message);
-            return row.challenge_type;
+        async saveCompletion(day, types, profile) {
+            return result(await client.rpc("c2_save_day", {
+                target_day: day, types, expected: profile.completions[day] ?? []
+            }), "Les défis n’ont pas été mis à jour. Vérifie la date ou réessaie.");
         },
         async signOut() {
             result(await client.auth.signOut({scope: "local"}), "Impossible de fermer la session.");

@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#232e27">
   <meta name="description" content="Le calendrier de l’avent des coureurs du C2. Du 1er au 24 décembre 2026.">
   <title>C2 Noël bientôt ? — En attendant, on court !</title>
-  <link rel="stylesheet" href="style.css?v=trois-defis">
-  <script type="module" src="app.js?v=trois-defis"></script>
+  <link rel="stylesheet" href="style.css?v=defis-multiples">
+  <script type="module" src="app.js?v=defis-multiples"></script>
 </head>
 <body>
   <header class="bar"><a href="#" class="brand"><span aria-hidden="true">✳</span> C2 <span class="brand-label">DÉFI DE NOËL</span></a>
@@ -21,7 +21,7 @@
         <p class="date"><span aria-hidden="true">✦</span> 1<sup>er</sup> AU 24 DÉCEMBRE 2026</p>
         <h1 id="title">C2 Noël<br>bientôt&nbsp;<span>?</span></h1>
         <p class="subtitle">En attendant, on court&nbsp;!</p>
-        <p class="intro-text">Chaque jour, une porte à ouvrir et trois défis au choix. Choisis-en un pour avancer jusqu’à Noël.</p>
+        <p class="intro-text">Chaque jour, une porte à ouvrir et trois défis au choix. Relève un, deux ou trois défis. Chaque journée compte une fois.</p>
         <a class="primary" href="#calendrier">Ouvrir le calendrier <span aria-hidden="true">↓</span></a>
       </div>
       <img class="village" src="art/village.jpg?v=atelier" width="1536" height="1024" alt="Le père Noël, un bonhomme de neige et leurs amis courent dans le village enneigé du père Noël, devant des maisons illuminées.">
@@ -45,9 +45,9 @@
     <section id="groupe" class="card" aria-labelledby="group-title">
       <h2 id="group-title">Les athlètes du C2</h2>
       <p>Chaque défi compte. On avance ensemble&nbsp;!</p>
-      <div class="totals"><p>Participants <strong id="group-people">—</strong></p><p>🏃 Courses <strong id="group-run">—</strong></p><p>🚣 Concept2 <strong id="group-concept2">—</strong></p><p>🎁 Défis du lutin <strong id="group-lutin">—</strong></p><p>Total des défis relevés <strong id="group-days">—</strong></p></div>
+      <div class="totals"><p>Participants <strong id="group-people">—</strong></p><p>🏃 Courses <strong id="group-run">—</strong></p><p>🚣 Concept2 <strong id="group-concept2">—</strong></p><p>🎁 Défis du lutin <strong id="group-lutin">—</strong></p><p>Journées complétées <strong id="group-days">—</strong></p></div>
       <p id="standings-empty" role="status"></p>
-      <table id="standings" hidden><thead><tr><th scope="col">Athlète</th><th scope="col" aria-label="Courses">🏃</th><th scope="col" aria-label="Concept2">🚣</th><th scope="col" aria-label="Défis du lutin">🎁</th><th scope="col">Total</th></tr></thead><tbody></tbody></table>
+      <table id="standings" hidden><thead><tr><th scope="col">Athlète</th><th scope="col" aria-label="Courses">🏃</th><th scope="col" aria-label="Concept2">🚣</th><th scope="col" aria-label="Défis du lutin">🎁</th><th scope="col">Jours</th></tr></thead><tbody></tbody></table>
     </section>
   </main>
   <footer>C2 · Défi du 1<sup>er</sup> au 24 décembre 2026 · Heure du Québec</footer>
@@ -57,7 +57,7 @@
   </dialog>
   <template id="day-dialog">
     <h2 id="modal-title"></h2>
-    <fieldset class="challenge-options"><legend>Choisis ton défi du jour&nbsp;!</legend></fieldset>
+    <fieldset class="challenge-options"><legend>Choisis tes défis du jour&nbsp;!</legend></fieldset>
     <p class="feedback" role="status"></p>
     <div class="challenge-actions"><button type="button" class="primary action" disabled>J’ai relevé le défi&nbsp;!</button></div>
   </template>
