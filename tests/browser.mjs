@@ -110,6 +110,14 @@ try {
             assert.equal(await confirm.isDisabled(), true);
             assert.equal(await page.locator(".challenge-card").nth(1).getByRole("link").count(), 0);
             await select(day === 1 ? "concept2" : day === 2 ? "lutin" : "run");
+            if (day === 3) {
+                const elf = page.locator(".challenge-card").nth(2);
+                assert.match(await elf.textContent(), /Le réveil des épaules/);
+                for (const movement of ["Snow Angels", "World’s Greatest Stretches", "Twisted Crosses"]) {
+                    assert.match(await elf.locator("p").first().textContent(), new RegExp("5 " + movement));
+                    assert(await elf.locator("dt").allTextContents().then(terms => terms.includes(movement)));
+                }
+            }
             if (day === 2) {
                 await page.locator(".challenge-card details summary").click();
                 await waitText(".challenge-card details", "primal pull-throughs");
