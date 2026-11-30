@@ -63,8 +63,8 @@ export const elfDays = [
 ];
 
 export const exerciseHelp = {
-    "wipers": "Sur le dos, genoux pliés, laisse les jambes descendre doucement d’un côté, puis de l’autre.",
-    "primal pull-throughs": "À quatre pattes, décolle légèrement les genoux. Passe une jambe sous le corps vers le côté opposé en pivotant, puis reviens.",
+    "wipers": "Assieds-toi, pieds au sol et genoux pliés. Bascule les deux genoux d’un côté pour former une position 90/90 (50/50), puis de l’autre. Appuie les mains derrière toi au besoin.",
+    "primal pull-throughs": "Pars en planche haute, mains sous les épaules. Pousse dans les mains et monte les hanches vers l’arrière et le haut, comme en chien tête en bas. Reviens en planche pour terminer la répétition.",
     "dead bugs": "Sur le dos, bras vers le plafond et genoux pliés, tends un bras et la jambe opposée. Reviens et alterne.",
     "Snow Angels": "Allonge-toi sur le dos, genoux pliés. Fais glisser les bras le long du sol, des hanches jusqu’au-dessus de la tête, puis reviens sans forcer.",
     "World’s Greatest Stretches": "En fente, pose la main opposée au pied avant au sol. Tourne le haut du corps vers la jambe avant et lève le bras du même côté. Reviens, puis change de côté.",
