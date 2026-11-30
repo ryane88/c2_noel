@@ -1,5 +1,5 @@
 import {makeBackend, legacyCode, validCode, validName, challengeTypes, countTypes} from "./data.js?v=defis-multiples";
-import {conceptDays, conceptSource, elfDays, exerciseHelp} from "./workouts.js";
+import {conceptDays, elfDays, exerciseHelp} from "./workouts.js";
 
 const order = [17, 4, 22, 8, 1, 13, 6, 24, 11, 19, 3, 15, 21, 9, 2, 16, 23, 5, 12, 20, 7, 14, 10, 18];
 const tz = "America/Toronto";
@@ -164,26 +164,6 @@ function challengeCard(type, options) {
     return card;
 }
 
-function sourceLink(label, url) {
-    const link = element("a", label);
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    return link;
-}
-
-function conceptBody(day) {
-    const {instruction, links, sourceDay} = conceptDays[day - 1];
-    const actions = element("p");
-    for (const {label, url} of links) {
-        if (actions.childElementCount) actions.append(" · ");
-        actions.append(sourceLink(label === "ErgData" ? label : "ErgData · " + label, url));
-    }
-    if (actions.childElementCount) actions.append(" · ");
-    actions.append(sourceLink("Calendrier Concept2 · jour " + sourceDay, conceptSource));
-    return [element("p", instruction), actions];
-}
-
 function elfBody(day) {
     const [name, instruction] = elfDays[day - 1];
     const guide = element("details");
@@ -218,7 +198,7 @@ function showDay(message = "") {
     };
     for (const [type, body] of [
         ["run", [element("p", kilometres(distance_km))]],
-        ["concept2", conceptBody(day)],
+        ["concept2", [element("p", conceptDays[day - 1].instruction)]],
         ["lutin", elfBody(day)]
     ]) options.append(challengeCard(type, {body, onSelect}));
     action.disabled = !changed();

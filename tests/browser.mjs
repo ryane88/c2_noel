@@ -108,7 +108,7 @@ try {
             await open(day);
             assert.equal(await page.locator(".challenge-card").count(), 3);
             assert.equal(await confirm.isDisabled(), true);
-            assert.equal(await page.locator(".challenge-card").nth(1).getByRole("link").count() >= 1, true);
+            assert.equal(await page.locator(".challenge-card").nth(1).getByRole("link").count(), 0);
             await select(day === 1 ? "concept2" : day === 2 ? "lutin" : "run");
             if (day === 2) {
                 await page.locator(".challenge-card details summary").click();
