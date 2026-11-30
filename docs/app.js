@@ -4,7 +4,7 @@ import {conceptDays, elfDays, exerciseHelp} from "./workouts.js?v=mouvements-c2"
 const order = [17, 4, 22, 8, 1, 13, 6, 24, 11, 19, 3, 15, 21, 9, 2, 16, 23, 5, 12, 20, 7, 14, 10, 18];
 const tz = "America/Toronto";
 const kilos = new Intl.NumberFormat("fr-CA");
-const dateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" });
+const dateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
 const $ = selector => document.querySelector(selector);
 const demo = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
     new URLSearchParams(location.search).get("demo") === "1";
@@ -14,7 +14,11 @@ let schedule, backend, profile, selected, choice, date, returnFocus, busy = fals
 
 const deviceDate = () => {
     const parts = Object.fromEntries(dateFormat.formatToParts().map(({type,value}) => [type,value]));
-    return [parts.year, parts.month, parts.day].join("-");
+    const today = [parts.year, parts.month, parts.day].join("-");
+    if (today < "2026-12-01" || Number(parts.hour) < 21) return today;
+    const tomorrow = new Date(today + "T00:00:00Z");
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+    return tomorrow.toISOString().slice(0, 10);
 };
 const labels = {run: "🏃 La course du jour", concept2: "🚣 Le défi Concept2", lutin: "🎁 Le défi du lutin"};
 const badgeNames = {run: "Le renne du C2", concept2: "Le rameur du Père Noël", lutin: "L’elfe du C2"};

@@ -3,7 +3,7 @@ import {readdir, readFile} from "node:fs/promises";
 const {PGlite} = await import(process.env.C2_PGLITE || "@electric-sql/pglite");
 const db = new PGlite();
 const migrationDir = new URL("../supabase/migrations/", import.meta.url);
-const [migration, upgrade, multiple] = (await readdir(migrationDir)).sort();
+const [migration, upgrade, multiple, evening] = (await readdir(migrationDir)).sort();
 const query = async (sql, parameters) => (await db.query(sql, parameters)).rows;
 const alice = "11111111-1111-4111-8111-111111111111";
 const belle = "22222222-2222-4222-8222-222222222222";
@@ -106,6 +106,15 @@ try {
     assert.deepEqual(multipleStats, {completed_days:1, run_count:1, concept2_count:1, lutin_count:1});
     await impersonate("authenticated", belle);
     assert.deepEqual(await saveDay(1, [], all), [{types:[]}]);
+    await db.exec("reset role");
+    await db.exec(await readFile(new URL(evening, migrationDir), "utf8"));
+    await impersonate("anon");
+    const calendarDate = async at => (await query("select c2_calendar_date($1::timestamptz)::text as day", [at]))[0].day;
+    assert.equal(await calendarDate("2026-11-30T21:00:00-05:00"), "2026-11-30");
+    assert.equal(await calendarDate("2026-12-01T20:59:59-05:00"), "2026-12-01");
+    assert.equal(await calendarDate("2026-12-01T21:00:00-05:00"), "2026-12-02");
+    assert.equal(await calendarDate("2026-12-02T00:00:00-05:00"), "2026-12-02");
+    assert.equal(await calendarDate("2026-12-23T21:00:00-05:00"), "2026-12-24");
     console.log("PostgreSQL : calendrier, inscription atomique, fuseau, unicité, RLS et statistiques vérifiés.");
 } finally {
     await db.close();

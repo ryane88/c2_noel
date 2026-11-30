@@ -1,6 +1,6 @@
 # C2 Noël bientôt ? · En attendant, on bouge !
 
-Calendrier de l’avent du C2, du 1er au 24 décembre 2026, à l’heure de Toronto. Site statique en français québécois. Chaque porte propose une course, un entraînement Concept2 et un défi du lutin. Les trois activités peuvent être enregistrées le même jour. Chaque date compte une seule fois dans la progression sur 24 jours. Les 24 courses totalisent **83 km**.
+Calendrier de l’avent du C2, du 1er au 24 décembre 2026, à l’heure de Toronto. Site statique en français québécois. Chaque porte propose une course, un entraînement Concept2 et un défi du lutin. Les trois activités peuvent être enregistrées le même jour. Chaque date compte une seule fois dans la progression sur 24 jours. Les portes 2 à 24 ouvrent la veille à 21 h, heure de Toronto. Les 24 courses totalisent **83 km**.
 
 ## Essayer sur son appareil
 
