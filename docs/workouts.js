@@ -12,7 +12,7 @@ const concept = {
     10: ["10 × (2 min 30 s d’effort et 30 s de repos). Programme ces deux durées sur le moniteur.", [["ErgData", "yscwslqs"]]],
     11: ["10 000 m sur RowErg ou SkiErg.", [["RowErg ou SkiErg", "lyyknxl4"]]],
     12: ["4 000 m.", [["ErgData", "a6qmnqj1"]]],
-    13: ["5 000 m, avec un changement de cadence tous les 1 000 m. RowErg : 22, 24, 26, 24, 22 coups/min. SkiErg : 32, 34, 36, 34, 32 coups/min.", [["RowErg", "2mpxxl1l"], ["SkiErg", "1bndheh3"]]],
+    13: ["2 500 m, avec un changement de cadence tous les 500 m. RowErg : 22, 24, 26, 24, 22 coups/min. SkiErg : 32, 34, 36, 34, 32 coups/min.", []],
     15: ["15 × (1 min soutenue et 1 min facile).", [["ErgData", "nnc6sicl"]]],
     16: ["20 × 200 m avec repos de durée libre. Entre les intervalles, fais 10 répétitions d’un exercice au choix, par exemple des squats, des pompes ou des redressements assis.", [["ErgData", "23dao7nw"]]],
     17: ["3 000 m, 2 min de repos, 2 000 m, 1 min de repos, puis 1 000 m.", [["ErgData", "ijatlwhb"]]],

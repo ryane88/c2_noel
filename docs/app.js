@@ -1,5 +1,5 @@
 import {makeBackend, legacyCode, validCode, validName, challengeTypes, countTypes} from "./data.js?v=defis-multiples";
-import {conceptDays, elfDays, exerciseHelp} from "./workouts.js?v=mouvements-c2";
+import {conceptDays, elfDays, exerciseHelp} from "./workouts.js?v=defi-5-decembre";
 
 const order = [17, 4, 22, 8, 1, 13, 6, 24, 11, 19, 3, 15, 21, 9, 2, 16, 23, 5, 12, 20, 7, 14, 10, 18];
 const tz = "America/Toronto";
