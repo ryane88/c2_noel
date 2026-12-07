@@ -1,7 +1,7 @@
 // Source IDs refer to the day numbers in the official Concept2 calendar, not C2 dates.
 export const conceptSource = "https://log.concept2.com/assets/pdf/challenges/holiday/2026/calendar.pdf";
 const concept = {
-    1: ["5 000 m. Cadence : 24 à 26 coups/min sur RowErg ou 35 à 40 coups/min sur SkiErg.", [["RowErg", "ujivata3"], ["SkiErg", "ibuc6kjs"]]],
+    1: ["2 000 m sprint. Rameur ou SkiErg : parcourir 2 000 m le plus rapidement possible, à une intensité adaptée à ton niveau. Fais un court échauffement avant de commencer.", []],
     2: ["4 × 750 m. Repos de 1 min entre les intervalles.", [["ErgData", "airlur97"]]],
     3: ["Échauffement de 2 000 m, course de 500 m, puis retour au calme de 2 000 m sur RowErg ou SkiErg.", [["RowErg ou SkiErg", "e4di2uk9"]]],
     4: ["2 × 10 min. Repos de 90 s entre les intervalles.", [["ErgData", "t2lirlmy"]]],
