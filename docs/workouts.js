@@ -18,7 +18,7 @@ const concept = {
     17: ["3 000 m, 2 min de repos, 2 000 m, 1 min de repos, puis 1 000 m.", [["ErgData", "ijatlwhb"]]],
     18: ["4 séries de Tabata. Chaque série comprend 8 répétitions de 20 s d’effort et 10 s de repos. Change le réglage du volet de résistance à chaque série.", [["ErgData", "fsvextob"]]],
     20: ["20 min au total. Chaque minute, fais 10 coups soutenus.", []],
-    22: ["Sur un seul ergomètre : 1 000 m, 2 000 m et 3 000 m. Repos de 1 min entre les efforts.", [["ErgData", "b5yhg8mj"]]],
+    22: ["Rameur ou SkiErg : 6 × 500 m, avec 2 minutes de repos entre les intervalles. Distance totale : 3 000 m.", []],
     23: ["Pyramide inversée : 8, 6, 4, 2, 4, 6 et 8 min. Repos de 1 min entre les efforts.", [["ErgData", "rvrabnki"]]],
     25: ["6 × (3 min soutenues et 3 min faciles).", [["ErgData", "1uhnfg1d"]]],
     26: ["5 tours en duo : pendant qu’une personne fait 30 calories sur l’ergomètre, l’autre fait des exercices au poids du corps, puis échangez. En solo, fais 90 s d’exercices au poids du corps à chaque tour. Exemples : planche, abdos, squats, pompes, chaise au mur, burpees ou fentes.", [["ErgData", "m39xjj0c"]]],
