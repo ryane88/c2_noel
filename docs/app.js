@@ -1,5 +1,5 @@
 import {makeBackend, legacyCode, validCode, validName, challengeTypes, countTypes} from "./data.js?v=defis-multiples";
-import {conceptDays, elfDays, exerciseHelp} from "./workouts.js?v=defi-10-decembre";
+import {conceptDays, elfDays, exerciseHelp} from "./workouts.js?v=defi-14-decembre";
 
 const order = [17, 4, 22, 8, 1, 13, 6, 24, 11, 19, 3, 15, 21, 9, 2, 16, 23, 5, 12, 20, 7, 14, 10, 18];
 const tz = "America/Toronto";
@@ -200,9 +200,13 @@ function showDay(message = "") {
         else choice.delete(type);
         action.disabled = !changed();
     };
+    const workout = conceptDays[day - 1];
+    const conceptBody = [element("p", workout.instruction)];
+    if (workout.title) conceptBody.unshift(element("strong", workout.title));
+    if (workout.summary) conceptBody.push(element("p", workout.summary));
     for (const [type, body] of [
         ["run", [element("p", kilometres(distance_km))]],
-        ["concept2", [element("p", conceptDays[day - 1].instruction)]],
+        ["concept2", conceptBody],
         ["lutin", elfBody(day)]
     ]) options.append(challengeCard(type, {body, onSelect}));
     action.disabled = !changed();

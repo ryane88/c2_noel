@@ -110,6 +110,16 @@ try {
             assert.equal(await confirm.isDisabled(), true);
             assert.equal(await page.locator(".challenge-card").nth(1).getByRole("link").count(), 0);
             await select(day === 1 ? "concept2" : day === 2 ? "lutin" : "run");
+            if (day === 14) {
+                const [run, concept, elf] = await page.locator(".challenge-card").all();
+                assert.equal(await run.locator("p").textContent(), "7 km");
+                assert.equal(await concept.locator("strong").last().textContent(), "Pyramide inversée");
+                assert.deepEqual(await concept.locator("p").allTextContents(), [
+                    "Rameur ou SkiErg : 6–4–2–4–6 min, avec 1 minute de repos entre les intervalles.",
+                    "22 min d’effort · 4 min de repos · 26 min au total."
+                ]);
+                assert.match(await elf.textContent(), /Le renne en équilibre/);
+            }
             if (day === 3) {
                 const elf = page.locator(".challenge-card").nth(2);
                 assert.match(await elf.textContent(), /Le réveil des épaules/);

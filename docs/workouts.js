@@ -19,7 +19,7 @@ const concept = {
     18: ["4 séries de Tabata. Chaque série comprend 8 répétitions de 20 s d’effort et 10 s de repos. Change le réglage du volet de résistance à chaque série.", [["ErgData", "fsvextob"]]],
     20: ["20 min au total. Chaque minute, fais 10 coups soutenus.", []],
     22: ["Rameur ou SkiErg : 6 × 500 m, avec 2 minutes de repos entre les intervalles. Distance totale : 3 000 m.", []],
-    23: ["Pyramide inversée : 8, 6, 4, 2, 4, 6 et 8 min. Repos de 1 min entre les efforts.", [["ErgData", "rvrabnki"]]],
+    23: ["Rameur ou SkiErg : 6–4–2–4–6 min, avec 1 minute de repos entre les intervalles.", [], "Pyramide inversée", "22 min d’effort · 4 min de repos · 26 min au total."],
     25: ["6 × (3 min soutenues et 3 min faciles).", [["ErgData", "1uhnfg1d"]]],
     26: ["5 tours en duo : pendant qu’une personne fait 30 calories sur l’ergomètre, l’autre fait des exercices au poids du corps, puis échangez. En solo, fais 90 s d’exercices au poids du corps à chaque tour. Exemples : planche, abdos, squats, pompes, chaise au mur, burpees ou fentes.", [["ErgData", "m39xjj0c"]]],
     27: ["5 min faciles, puis 4 × 1 000 m. Repos de 1 min entre les efforts de 1 000 m.", [["ErgData", "89niyil3"]]],
@@ -29,8 +29,8 @@ const concept = {
 
 export const conceptDays = [2,12,8,3,13,6,1,18,17,22,4,28,16,23,20,9,10,29,26,11,25,27,15,5]
     .map(sourceDay => {
-        const [instruction, links] = concept[sourceDay];
-        return {sourceDay, instruction, links: links.map(([label, id]) => ({
+        const [instruction, links, title, summary] = concept[sourceDay];
+        return {sourceDay, instruction, title, summary, links: links.map(([label, id]) => ({
             label, url: "https://workout.ergdata.com/shared/" + id
         }))};
     });
