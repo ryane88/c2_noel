@@ -5,7 +5,7 @@ const concept = {
     2: ["4 × 750 m. Repos de 1 min entre les intervalles.", [["ErgData", "airlur97"]]],
     3: ["Échauffement de 2 000 m, course de 500 m, puis retour au calme de 2 000 m sur RowErg ou SkiErg.", [["RowErg ou SkiErg", "e4di2uk9"]]],
     4: ["2 × 10 min. Repos de 90 s entre les intervalles.", [["ErgData", "t2lirlmy"]]],
-    5: ["5 min, 10 min, 15 min, 10 min et 5 min. Repos de 2 min entre chaque intervalle.", [["ErgData", "tgmpi8mp"]]],
+    5: ["Rameur ou SkiErg : 2–3–4–3–2 min, avec 1 minute de repos entre les intervalles.", [], "Pyramide de Noël", "14 min d’effort · 4 min de repos · 18 min au total."],
     6: ["Échelle de coups : 1 coup d’effort et 1 coup facile, puis 2 et 2, et ainsi de suite jusqu’à 30 coups d’effort et 30 coups faciles.", []],
     8: ["12 × 10 calories. Repos de 20 s entre les intervalles.", [["ErgData", "c6i5lvmp"]]],
     9: ["3 tours de 5 min faciles, 3 min à intensité modérée et 1 min soutenue.", [["ErgData", "gqeqynbu"]]],
